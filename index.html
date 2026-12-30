@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TNDA – Tra cứu giải đấu và duelist</title>
+<style>
+:root{color-scheme:light;--bg:#eef0f6;--card:#fff;--ink:#181a2e;--mut:#5c607a;--line:#d8dbe8;--top:#26215c;--gold:#e7b54a;--link:#4a3fc0}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121224;--card:#1c1c34;--ink:#ececf7;--mut:#a3a6c4;--line:#33345a;--link:#b0a8ff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+header{background:var(--top);color:#fff;padding:20px 16px;border-bottom:4px solid var(--gold)}
+.w{max-width:960px;margin:auto}h1{margin:0 0 12px;font-size:1.5rem}h2{font-size:1.15rem}
+input,select,button{font:inherit;padding:9px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#q{width:100%}button{cursor:pointer}nav,.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:14px 0}
+button[aria-pressed=true]{background:var(--gold);color:#181a2e;border-color:var(--gold);font-weight:600}
+main{padding:0 16px 40px}
+details,.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:600}details[open]>summary{margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;align-items:start}.grid>details{margin:0}
+.grid>.year[open]{grid-column:1/-1}.year>summary{font-size:1.3rem}.tiles>.box{margin:0}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card)}
+td,th{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td:nth-child(2),th:nth-child(2){text-align:left}th{cursor:pointer}
+a{color:var(--link);text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
+small{color:var(--mut);font-weight:400}ol,ul{margin:6px 0;padding-left:24px}
+summary small,h2 small{display:block}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:stretch}
+.grid>details:not([open]),.grid>.box{height:132px;overflow:hidden;margin:0}
+.grid>details[open]{grid-column:1/-1}
+.grid summary,.grid>.box{font-size:1.05rem;line-height:1.4}
+.grid summary small,.grid>.box small{font-size:.9rem;margin-top:6px}
+details details>summary{min-height:2.2em}
+dialog{width:min(960px,94vw);max-height:90vh;padding:0 16px 16px;border:2px solid var(--gold);border-radius:10px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}dialog>.bar{position:sticky;top:0;background:var(--bg);margin:0;padding:12px 0}
+.tiles>a.box{display:block;color:var(--ink)}.tiles>a.box:hover{border-color:var(--gold);text-decoration:none}
+li a,.row a{text-decoration:underline}
+.pic{object-fit:cover;border-radius:6px}
+.thumb{float:right;width:72px;height:72px;margin-left:8px}
+.face{display:block;width:140px;height:140px;margin:8px 0}
+.banner{display:block;width:100%;max-width:640px;aspect-ratio:16/9;object-fit:cover;margin:8px 0}
+.pie{width:min(420px,90vw);aspect-ratio:1;border-radius:50%;margin:8px auto}
+.meta{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:12px}.meta>ul{flex:1;min-width:240px;list-style:none;padding:0}
+.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+.sq{display:block;position:relative;aspect-ratio:1;border-radius:6px;background:var(--line);overflow:hidden}
+.sq>span{position:absolute;inset:0;display:grid;place-items:center;font-size:2rem;color:var(--mut)}.sq>img{position:absolute;inset:0;width:100%;height:100%}
+.sq.thumb{float:none;width:100%;height:auto;max-width:220px;margin:8px 0 0}
+.sq.face{width:140px;height:140px;margin:0;flex:none}
+.card{display:flex;gap:16px;align-items:flex-start;margin:8px 0}.card>div{flex:1;min-width:0}.card ul{margin:0}
+@media(max-width:480px){.sq.face{width:96px;height:96px}}
+.grid>details.art:not([open]),.grid>a.box.art{height:auto}
+.art>summary>b,.art>b{display:inline-block;min-height:2.8em;vertical-align:top}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;align-items:start}
+.art>summary{list-style:none}.art>summary::-webkit-details-marker{display:none}
+.art>summary>b,.art>b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;height:2.8em;min-height:0;overflow-wrap:anywhere}
+.art.tour>b{-webkit-line-clamp:3;height:4.2em}.art[open]>summary>b{display:block;height:auto}
+.banner{aspect-ratio:1;max-width:320px}
+.mwrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}@media(max-width:760px){.mwrap{grid-template-columns:minmax(0,1fr)}}
+#mlist{max-height:70vh;overflow:auto}#mlist a{display:block;color:var(--ink);margin:0 0 6px;text-decoration:none}#mlist a:hover{border-color:var(--gold)}
+label{display:inline-block;margin:0 12px 4px 0;white-space:nowrap}input[type=checkbox]{width:auto;margin-right:4px}
+.w{max-width:1200px}
+.mwrap{grid-template-columns:repeat(3,minmax(0,1fr))}.mwrap>.cols{display:contents}
+@media(max-width:760px){.mwrap{grid-template-columns:minmax(0,1fr)}}
+.mwrap .card{gap:10px}.mwrap .sq.face{width:80px;height:80px}.mwrap .card>div{overflow-wrap:anywhere}
+.st{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:#2fbf5f}.st.off{background:#e5484d}
+.st.none{background:#9a9cab}
+#mlist{max-height:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:8px}#mlist>small{grid-column:1/-1}
+#mlist a.box{display:flex;gap:12px;align-items:center;margin:0}#mlist a.box>div{min-width:0}
+.sq.ava{width:72px;height:72px;flex:none}
+svg.pie{border-radius:0;aspect-ratio:1;display:block}
+</style>
+</head>
+<body>
+<header><div class="w"><h1>Thai Nguyen Duelist Association</h1>
+<input id="q" type="search" placeholder="Tìm duelist, deck, giải đấu… (gõ không dấu cũng được)" aria-label="Tìm kiếm"></div></header>
+<main class="w"><nav id="nav"></nav><div id="out">Đang tải dữ liệu…</div></main>
+<dialog id="dlg"><div class="bar"><button id="back">Quay lại</button><button id="close">Đóng</button></div><div id="info"></div></dialog>
+<script>
+// DÁN LINK GOOGLE SHEET VÀO GIỮA HAI DẤU NHÁY (để trống thì web đọc từ blog)
+const SHEET='https://docs.google.com/spreadsheets/d/1e3e6weVL_oGMXommrnjbOn5A75Ic7FymW3G89vO69UU/edit?usp=sharing';
+const BLOG='https://tnda-yugioh.blogspot.com/';
+const T=[],S=[],A=[],M=[],INTRO=[];
+const KINDS=[['Vòng loại VNC',/National Championship/i],['BCVN',/BCVN/i],['G23-League',/G23/i],['G-League Open',/G-League Open/i],['G-League Official',/G-League Official/i],['G-League khác',/G-League/i],['Geim Store Championship',/Geim Store Championship/i],['Geim Store Fast',/Geim Store Fast/i],['Geim Store khác',/Geim/i],['PY-SC Duelist Team',/PY-?SC/i],['TNUT Duelist Team',/TNUT/i],['ICTU Duelist Team',/ICTU/i],['Road to VNC/BCVN',/Road to/i],['TNDA Championship',/Duelist Association Championship/i],['TNDA Official',/Official/i],['TNDA Mini',/Mini/i],['TNDA Special',/Special/i],['TNDA Open',/Open/i],['TNDA Troll',/Troll/i],['TNDA Fast Food',/Fast ?Food/i],['TNDA Real Card',/Real Card/i]];
+const COLS=['Hạng','Duelist','Số giải','Nhất','Nhì','Ba','Tư','Tổng','% vô địch','% top 4'];
+let tab='Bảng xếp hạng',sort=7,asc=false,stack=[],group='năm',tg='năm',min=0,mp='',mr=99,place='';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
+const has=s=>norm(s).includes(norm($('q').value));
+const open=()=>$('q').value?' open':'';
+let statusMap;
+function dot(n){
+  if(!statusMap||!statusMap.size)statusMap=new Map(M.map(m=>[norm(m.name),m.status]));
+  const s=statusMap.get(norm(n));
+  const label=s||'Không có trong danh sách thành viên';
+  return `<span class="st${s?(s==='Đang hoạt động'?'':' off'):' none'}" role="img" aria-label="${label}" title="${label}"></span>`;
+}
+const link=n=>`<a data-p="${esc(n)}">${dot(n)}${esc(n)}</a>`;
+const box=(title,body,cls='',o=open())=>`<details class="${cls}"${o}><summary>${title}</summary>${body}</details>`;
+const groupBy=(a,f)=>a.reduce((g,x)=>((g[f(x)]=g[f(x)]||[]).push(x),g),{});
+
+function lines(html){
+  const d=new DOMParser().parseFromString(html.replace(/<(br|\/p|\/div|\/li|\/tr|\/h\d)\b[^>]*>/gi,'$&\n'),'text/html');
+  return {d,l:d.body.textContent.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)};
+}
+function members(l,status){
+  let cohort='Khác',m=null,place=null,x;
+  for(const s of l){
+    if(x=s.match(/^LỨA\s*(\d{4})/i)){cohort='Lứa '+x[1];m=place=null}
+    else if(x=s.match(/^\d+\s*\.\s*(\D.*)$/)){M.push(m={status,cohort,name:x[1].trim(),info:[],places:[]});place=null}
+    else if(!m)continue;
+    else if(x=s.match(/^\+\s*(\d)\w*\s*Place/i))m.places.push(place={rank:+x[1],list:[]});
+    else if(/^\[/.test(s)&&place)place.list.push(s);
+    else if(!/^Người đăng/i.test(s)&&/^-/.test(s))m.info.push(s.replace(/^-\s*/,''));
+  }
+}
+function load(feed){
+  for(const e of feed.feed.entry||[]){
+    const title=e.title.$t,{d,l}=lines(e.content?e.content.$t:'');
+    if(/danh sách/i.test(title)&&/thành viên/i.test(title)){members(l,/ngừng/i.test(title)?'Đã ngừng hoạt động':'Đang hoạt động');continue}
+    if(/giới thiệu/i.test(title)){INTRO.push(...l);continue}
+    d.querySelectorAll('tr').forEach(r=>{
+      const c=[...r.cells].map(x=>x.textContent.trim());
+      if(c.length>=8&&/^\d+\.?$/.test(c[0])){
+        const v=c.slice(2,8).map(x=>+x||0),pct=n=>v[0]?Math.round(n/v[0]*100):0;
+        S.push([0,c[1],...v,pct(v[1]),pct(v[5])]);
+      }
+    });
+    let t=null;
+    for(const s of l){
+      let m;
+      if(m=s.match(/^\[(\d+)\s*(?:st|nd|rd|th)\s+Tournament\]\s*(.*)$/i)){
+        T.push(t={no:+m[1],head:m[2],r:[]});
+      }else if(t&&!t.r.length&&!/^\d+\s*(st|nd|rd|th)\s+Place/i.test(s)&&t.head.length<250){
+        t.head+=' '+s;
+      }else if(t&&(m=s.match(/^(\d+)\s*(?:st|nd|rd|th)\s+Places?\s*:?\s*(.+)$/i))){
+        for(const part of m[2].split(' + ')){
+          const p=part.match(/^([^(]*)(?:\((.*)\))?/),n=p[1].replace(/[,.\s]+$/,'');
+          if(n)t.r.push({rank:+m[1],n,deck:p[2]||''});
+        }
+      }else if(m=s.match(/^[-•\s]*(Top\s*\d+\s.+?\))\s*:\s*(.+)$/i)){
+        const k=m[1].match(/^Top\s*(\d+)\s+(.+?)\s+(\d{4})/i);
+        A.push({place:((m[1].match(/\(([^\/)]+)\//)||[])[1]||'').trim(),t:m[1],top:k?+k[1]:99,event:k?k[2]:'Khác',year:k?k[3]:'Khác',names:m[2].split(',').map(x=>x.trim())});
+      }
+    }
+  }
+  T.forEach(t=>{
+    const h=t.head.replace(/\s+/g,' ').trim(),d=[...h.matchAll(/\(([^()]*(?:19|20)\d\d[^()]*)\)/g)].pop();
+    t.date=d?d[1]:'';
+    t.name=(d?h.replace(d[0],''):h).trim();
+    t.year=((t.date||t.name).match(/20\d\d(?!.*20\d\d)/)||['Khác'])[0];
+    t.kind=(KINDS.find(k=>k[1].test(t.name))||['Giải khác'])[0];
+  });
+  T.sort((a,b)=>stamp(b.date)-stamp(a.date)||b.no-a.no);
+  T.forEach((t,i)=>t.id=i);
+}
+const tlink=(t,text)=>`<a data-tid="${t.id}">${esc(text||t.name)}</a>`;
+const words=s=>new Set(norm(s).match(/[a-z0-9]+/g)||[]);
+function find(str,name,rank){
+  const w=words(str.replace(/\([^()]*\d{4}\)\s*$/,'')),d=stamp(str);
+  let best=null,top=2.4;
+  for(const t of T){
+    const v=t.w||(t.w=words(t.name)),n=[...w].filter(x=>v.has(x)).length;
+    const score=(d&&stamp(t.date)===d?2:0)+(t.r.some(x=>x.n===name&&x.rank===rank)?1:0)+2*n/(w.size+v.size-n||1);
+    if(score>top){top=score;best=t}
+  }
+  return best;
+}
+const entry=(str,name,rank)=>{const t=find(str,name,rank);return t?tlink(t,str):esc(str)};
+const evlink=x=>`<a data-ev="${A.indexOf(x)}">${esc(x.t)}</a>`;
+const slug=n=>norm(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const pic=(dir,name,cls)=>{
+  const img=`<img class="pic ${cls==='banner'?cls:''}" loading="lazy" alt="" src="anh/${dir}/${norm(name).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}.jpg" onerror="this.remove()">`;
+  return cls==='banner'?img:`<span class="sq ${cls}"><span>${esc(String(name).charAt(0))}</span>${img}</span>`;
+};
+const tile=(attr,title,sub,img,cls='')=>`<a class="box art ${cls}" ${attr} title="${esc(title)}"><b>${esc(title)}</b><small style="display:block">${esc(sub)||'&nbsp;'}</small>${pic('giai',img,'thumb')}</a>`;
+const tour=t=>tile(`data-tid="${t.id}"`,`#${t.no} ${t.name}`,t.date,String(t.no),'tour');
+const GROUPS=[];
+const folder=(title,sub,img,body)=>tile(`data-o="${GROUPS.push({title,body})-1}"`,title,sub,img);
+const grid=h=>`<div class="grid tiles">${h}</div>`;
+function stamp(s){
+  const d=[...s.matchAll(/(?:(\d{1,2})\/)?(\d{1,2})\/((?:19|20)\d\d)/g)].pop();
+  return d?d[3]*10000+d[2]*100+(+d[1]||0):0;
+}
+const lazyCard=m=>`<details data-m="${M.indexOf(m)}"><summary>${dot(m.name)}${esc(m.name)}</summary></details>`;
+function memberCard(m){
+  const info=`<ul>${m.info.map(i=>`<li>${esc(i.startsWith('Thành tích')?'Tổng '+i.toLowerCase():i)}</li>`).join('')}</ul>`;
+  const byRank=m.places.map(p=>box(`Hạng ${p.rank} <small>${p.list.length} lần</small>`,`<ul>${[...p.list].sort((x,y)=>stamp(y)-stamp(x)).map(x=>`<li>${entry(x,m.name,p.rank)}</li>`).join('')}</ul>`,'','')).join('');
+  const all=m.places.flatMap(p=>p.list.map(x=>({x,rank:p.rank,d:stamp(x)})));
+  const byTime=Object.entries(groupBy(all,a=>Math.floor(a.d/10000)||'Khác')).sort((a,b)=>String(b[0]).localeCompare(String(a[0]))).map(([y,l])=>box(`${y} <small>${l.length} thành tích</small>`,`<ul>${l.sort((a,b)=>b.d-a.d).map(a=>`<li><b>Hạng ${a.rank}</b> · ${entry(a.x,m.name,a.rank)}</li>`).join('')}</ul>`,'','')).join('');
+  const ach=m.places.length?box('Thành tích',`<div class="bar">Xếp theo <button data-ms="rank" aria-pressed="true">hạng</button><button data-ms="time" aria-pressed="false">thời gian</button></div><div data-v="rank">${byRank}</div><div data-v="time" hidden>${byTime}</div>`,'',''):'';
+  return box(esc(m.name),`<div class="card">${pic('thanh-vien',m.name,'face')}<div>${info}</div></div>`+ach,'','');
+}
+const when=x=>{const m=x.t.match(/(\d{1,2})\/((?:19|20)\d\d)/);return x.year*100+(m?+m[1]:0)};
+function profile(n){
+  const s=S.find(x=>x[1]===n),a=A.filter(x=>x.names.includes(n)).sort((p,q)=>when(q)-when(p)),h=T.filter(t=>t.r.some(x=>x.n===n)),decks={};
+  h.forEach(t=>t.r.forEach(x=>{if(x.n===n&&x.deck)decks[x.deck]=(decks[x.deck]||0)+1}));
+  const m=M.find(x=>x.name===n),basic=m?m.info.filter(i=>!/điện thoại|thành tích/i.test(i)):[];
+  return `<h2>${dot(n)}${esc(n)}</h2><div class="card">${pic('thanh-vien',n,'face')}<div>`+
+  basic.map(i=>`<div>${esc(i)}</div>`).join('')+
+  (s?`<div>${s[2]} giải · Vô địch ${s[3]} (${s[8]}%) · Á quân ${s[4]} · Hạng ba ${s[5]} · Hạng tư ${s[6]}</div>`:'')+'</div></div>'+
+  (a.length?box('Giải khu vực và toàn quốc',a.map(evlink).join('<br>'),'',''):'')+
+  (Object.keys(decks).length?box(`Deck hay dùng <small>${Object.keys(decks).length} deck</small>`,`<div class="grid tiles">${Object.entries(decks).sort((a,b)=>b[1]-a[1]).map(([d,c])=>`<a class="box art" data-deck="${esc(d)}" data-who="${esc(n)}"><b>${esc(d)}</b><small style="display:block">${c} lần</small>${pic('deck',d,'thumb')}</a>`).join('')}</div>`,'',''):'<p>Chưa có dữ liệu deck</p>')+
+  '<h2>Lịch sử thi đấu</h2>'+Object.entries(groupBy(h,t=>t.year)).sort((a,b)=>b[0].localeCompare(a[0])).map(([y,l])=>box(`${y} <small>${l.length} giải</small>`,l.map(t=>{const x=t.r.find(x=>x.n===n);return `<div class="row"><b>Hạng ${x.rank}</b> · ${tlink(t)} <small>${esc(t.date)} ${esc(x.deck)}</small></div>`}).join(''),'','')).join('');
+}
+function tourPage(t){
+  return `<h2>${esc(t.name)}</h2><p>${esc(t.date)} · ${esc(t.kind)} · Giải số ${t.no}</p>`+pic('giai',String(t.no),'banner')+
+  `<div class="scroll"><table><tr><th>Hạng</th><th>Duelist</th><th>Deck</th></tr>${t.r.map(x=>`<tr><td>${x.rank}</td><td>${link(x.n)}</td><td>${esc(x.deck)}</td></tr>`).join('')}</table></div>`;
+}
+function deckPage(n,d){
+  const l=T.flatMap(t=>t.r.filter(x=>x.n===n&&x.deck===d).map(x=>({t,rank:x.rank})));
+  return `<h2>${esc(d)}</h2>${pic('deck',d,'thumb')}<p>${link(n)} dùng ở ${l.length} giải, mới nhất ở trên</p>`+
+  l.map(x=>`<div class="box row"><b>Hạng ${x.rank}</b> · ${tlink(x.t)}<small style="display:block">${esc(x.t.date)}</small></div>`).join('');
+}
+function eventPage(a){
+  return `<h2>${esc(a.event)} ${esc(a.year)}</h2>`+pic('giai',a.event+' '+a.year,'banner')+A.filter(x=>x.event===a.event&&x.year===a.year).sort((x,y)=>x.top-y.top).map(x=>`<div class="box"><b>${esc(x.t)}</b><br>${x.names.map(link).join(', ')}</div>`).join('');
+}
+function draw(){
+  const p=stack[stack.length-1],d=$('dlg');
+  if(!p){if(d.open)d.close();return}
+  $('info').innerHTML=p.o!=null?`<h2>${esc(GROUPS[p.o].title)}</h2>`+GROUPS[p.o].body():p.who?profile(p.who):p.tid!=null?tourPage(T[p.tid]):p.deck!=null?deckPage(p.n,p.deck):eventPage(A[p.ev]);
+  $('back').hidden=stack.length<2;
+  if(!d.open)d.showModal();
+  d.scrollTop=0;
+}
+const ARCH=['Snake-Eye','Tearlaments','Mitsurugi','Dracotail','Vanquish Soul','Yummy','Branded','Spright','Splight','Labrynth','Purrely','Kashtira','Rikka','Runick','Swordsoul','Floowandereeze','Sky Striker','Eldlich','Virtual World','Drytron','Invoked','Zoodiac','True Draco','Tellarknight','Qliphort','Kozmo','Shaddoll','Metalfoes','Hieratic','Karakuri','Mermail','Infernoid','Zefra','Magician','Lightsworn','Dinosaur','Blue-Eyes','Dark Magician','HERO','Salamangreat','Altergeist','Dinomorphia','Tri-Brigade','Fluffal'];
+const arch=d=>{const f=ARCH.find(a=>new RegExp('(^|[^a-z])'+a+'($|[^a-z])','i').test(d));return f?(f==='Splight'?'Spright':f):d};
+const HUES=['#e7b54a','#7b6cf0','#e2648a','#3fb6a8','#5a9be8','#e98a4d','#8cc152','#b86fd1','#d9d05a','#6fc3df'];
+const quarter=t=>{const m=Math.floor(stamp(t.date)/100)%100;return m?t.year+'-Q'+Math.ceil(m/3):''};
+function pieSvg(slices,total){
+  let at=-Math.PI/2;
+  const parts=slices.map(([name,n,color],i)=>{
+    const a=at,b=at+=n/total*Math.PI*2,pt=x=>[Math.cos(x),Math.sin(x)];
+    const d=n===total?'M0 -1A1 1 0 1 1 0 1A1 1 0 1 1 0 -1Z':`M0 0L${pt(a)}A1 1 0 ${b-a>Math.PI?1:0} 1 ${pt(b)}Z`;
+    const pts=n===total?[[-1,-1],[1,1]]:[[0,0],pt(a),pt(b)];
+    for(let k=Math.ceil(a/(Math.PI/2));k*Math.PI/2<b;k++)pts.push(pt(k*Math.PI/2));
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);
+    const img=name==='Deck khác'?'':`<image href="anh/deck/${slug(name)}.jpg" x="${x}" y="${y}" width="${Math.max(...xs)-x}" height="${Math.max(...ys)-y}" preserveAspectRatio="xMidYMid slice" clip-path="url(#c${i})" onerror="this.remove()"/>`;
+    return `<clipPath id="c${i}"><path d="${d}"/></clipPath><path d="${d}" fill="${color}"/>${img}<path d="${d}" fill="none" stroke="#fff" stroke-width=".012"><title>${esc(name)} ${(n/total*100).toFixed(1)}%</title></path>`;
+  }).join('');
+  return `<svg class="pie" viewBox="-1.02 -1.02 2.04 2.04" role="img" aria-label="Tỉ lệ deck">${parts}</svg>`;
+}
+function metaView(){
+  const all=[...new Set(T.flatMap(t=>[t.year,quarter(t)]).filter(k=>/^20/.test(k)))].sort().reverse();
+  if(!mp)mp=all.find(k=>k.length===4)||'Tất cả';
+  const tours=T.filter(t=>mp==='Tất cả'||t.year===mp||quarter(t)===mp);
+  const e=tours.flatMap(t=>t.r.filter(x=>x.deck&&x.rank<=mr).map(x=>({t,n:x.n,rank:x.rank,deck:x.deck.split(/\)\s*\(/)[0].trim()})));
+  const g=Object.entries(groupBy(e,x=>arch(x.deck))).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]));
+  const pct=n=>(n/e.length*100).toFixed(1)+'%';
+  const count=(l,f)=>Object.entries(groupBy(l,f)).map(([k,v])=>[k,v.length]).sort((a,b)=>b[1]-a[1]);
+  const slices=g.slice(0,10).map(([k,l],i)=>[k,l.length,HUES[i]]),rest=e.length-slices.reduce((a,x)=>a+x[1],0);
+  if(rest)slices.push(['Deck khác',rest,'#80839c']);
+  let at=0;const stops=slices.map(([,n,c])=>`${c} ${at/e.length*100}% ${(at+=n)/e.length*100}%`).join(',');
+  const opt=(v,label,cur)=>`<option value="${v}"${v==cur?' selected':''}>${label}</option>`;
+  return `<div class="bar">Thời gian <select id="mp">${['Tất cả',...all].map(k=>opt(k,k.replace('-Q',' · Quý '),mp)).join('')}</select> Tính <select id="mr">${[[99,'mọi người có ghi deck'],[8,'Top 8'],[4,'Top 4'],[1,'Vô địch']].map(([v,l])=>opt(v,l,mr)).join('')}</select></div>`+
+  (e.length?`<p>Thống kê ${e.length} lượt deck từ ${new Set(e.map(x=>x.t)).size} giải, gồm ${g.length} loại deck.</p>
+  <div class="meta">${pieSvg(slices,e.length)}<ul>${slices.map(([k,n,c])=>`<li><span class="dot" style="background:${c}"></span>${esc(k)} <b>${pct(n)}</b></li>`).join('')}</ul></div><div class="grid">`+
+  g.filter(([k,l])=>has(k+' '+l.map(x=>x.deck+' '+x.n).join(' '))).map(([k,l])=>{
+    const v=count(l,x=>x.deck);
+    return box(`<b>${esc(k)}</b><small>${l.length} lần · ${pct(l.length)}</small><small>${l.filter(x=>x.rank===1).length} lần vô địch</small>${pic('deck',k,'thumb')}`,
+    (v.length>1||v[0][0]!==k?`<p><b>Biến thể:</b> ${v.map(([d,n])=>`${n} ${esc(d)}`).join(', ')}</p>`:'')+
+    `<p><b>Người dùng nhiều:</b> ${count(l,x=>x.n).slice(0,5).map(([n,c])=>`${link(n)} (${c})`).join(', ')}</p>`+
+    l.slice(0,10).map(x=>`<div class="row">Hạng ${x.rank} · ${link(x.n)} · ${tlink(x.t)} <small>${esc(x.t.date)}</small></div>`).join(''),'art');
+  }).join('')+'</div>':'<p>Kỳ này chưa có giải nào ghi tên deck.</p>');
+}
+const MF={st:new Set(),yr:new Set(),age:new Set()};
+let msort='rank',mrev=false,mtab='list';
+const AGES=[['Dưới 18',0,17],['18–22',18,22],['23–27',23,27],['28–32',28,32],['Từ 33',33,200]];
+function facts(){
+  const order=[...S].sort((a,b)=>b[7]-a[7]||b[3]-a[3]),rank=new Map(order.map((x,i)=>[norm(x[1]),i+1]));
+  const year=(m,re)=>+(((m.info.find(i=>re.test(i))||'').match(/(?:19|20)\d\d/)||[0])[0]);
+  return M.map(m=>{
+    const born=year(m,/sinh nhật/i),age=born?new Date().getFullYear()-born:0;
+    return {m,age,join:year(m,/gia nhập/i)||+((m.cohort.match(/\d{4}/)||[0])[0]),rank:rank.get(norm(m.name))||0,
+      group:age?AGES.find(a=>age>=a[1]&&age<=a[2])[0]:'Chưa rõ'};
+  });
+}
+function memberList(){
+  const ok=(set,v)=>!set.size||set.has(String(v));
+  const key=x=>msort==='rank'?x.rank||1e9:msort==='join'?-(x.join||0):x.age||1e9;
+  const l=facts().filter(x=>ok(MF.st,x.m.status)&&ok(MF.yr,x.join||'Chưa rõ')&&ok(MF.age,x.group)&&has(x.m.name))
+    .sort((a,b)=>(key(a)-key(b))*(mrev?-1:1)||a.m.name.localeCompare(b.m.name,'vi'));
+  return `<small>${l.length} người</small>`+l.map(x=>`<a class="box" data-p="${esc(x.m.name)}">${pic('thanh-vien',x.m.name,'ava')}<div><b>${dot(x.m.name)}${esc(x.m.name)}</b><small style="display:block">${x.rank?'Hạng '+x.rank:'Chưa xếp hạng'} · ${x.age?x.age+' tuổi':'chưa rõ tuổi'} · vào ${x.join||'?'}<br>${x.m.status}</small></div></a>`).join('');
+}
+function memberPanel(){
+  const checks=(k,vals)=>vals.map(v=>`<label><input type="checkbox" data-f="${k}" value="${v}"${MF[k].has(String(v))?' checked':''}>${v}</label>`).join('');
+  const years=[...new Set(facts().map(x=>x.join||'Chưa rõ'))].sort().reverse();
+  return box('Trạng thái',checks('st',['Đang hoạt động','Đã ngừng hoạt động']),'','')+box('Năm gia nhập',checks('yr',years),'','')+box('Độ tuổi',checks('age',[...AGES.map(a=>a[0]),'Chưa rõ']),'','')+
+  `<div class="bar">Xếp theo <select id="msort">${[['rank','Bảng xếp hạng'],['join','Năm gia nhập'],['age','Độ tuổi']].map(([v,t])=>`<option value="${v}"${v===msort?' selected':''}>${t}</option>`).join('')}</select><button id="mrev">Đảo thứ tự</button></div><div id="mlist">${memberList()}</div>`;
+}
+document.addEventListener('change',e=>{
+  const t=e.target,k=t.dataset&&t.dataset.f;
+  if(k)t.checked?MF[k].add(t.value):MF[k].delete(t.value);
+  else if(t.id==='msort'){msort=t.value;mrev=false}
+  else return;
+  $('mlist').innerHTML=memberList();
+});
+document.addEventListener('click',e=>{if(e.target.id==='mrev'){mrev=!mrev;$('mlist').innerHTML=memberList()}});
+const views={
+  'Meta Breakdown':metaView,
+  'Bảng xếp hạng'(){
+    const r=S.filter(x=>x[2]>=min).sort((a,b)=>(sort===1?a[1].localeCompare(b[1],'vi'):a[sort]-b[sort]||a[7]-b[7])*(asc?1:-1));
+    r.forEach((x,i)=>x[0]=i+1);
+    return `<div class="bar">Xếp theo <select id="sort">${COLS.slice(1).map((c,i)=>`<option value="${i+1}"${i+1===sort?' selected':''}>${c}</option>`).join('')}</select><button id="dir">${asc?'Tăng dần':'Giảm dần'}</button><select id="min" aria-label="Số giải tối thiểu">${[0,10,30,50,100].map(n=>`<option value="${n}"${n===min?' selected':''}>${n?'Từ '+n+' giải':'Mọi số giải'}</option>`).join('')}</select></div>`+
+    `<div class="scroll"><table><tr>${COLS.map((h,i)=>`<th${i?` data-s="${i}"`:''}>${h}${i===sort?(asc?' ▴':' ▾'):''}</th>`).join('')}</tr>${r.filter(x=>has(x[1])).map(x=>`<tr>${x.map((v,i)=>`<td>${i===1?link(v):i>7?v+'%':v}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  },
+  'Giải đấu'(){
+    GROUPS.length=0;
+    const tplace=t=>/online/i.test(t.name)?'Online':'Thái Nguyên';
+    const places=[...new Set([...A.map(a=>a.place),...T.map(tplace)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
+    const ts=T.filter(t=>(!place||tplace(t)===place)&&has([t.name,t.date,tplace(t),...t.r.map(x=>x.n+' '+x.deck)].join(' ')));
+    const years=(l,f)=>Object.entries(groupBy(l,f)).sort((a,b)=>b[0].localeCompare(a[0]));
+    const national=(ev,re)=>{
+      const l=A.filter(a=>a.event===ev&&(!place||a.place===place)&&has([a.t,...a.names].join(' ')));
+      const q=ts.filter(t=>re.test(t.name));
+      return folder(ev,`${new Set(l.map(a=>a.year)).size} năm`,ev,()=>grid(years(l,a=>a.year).map(([y,v])=>folder(`${ev} ${y}`,v[0].place,`${ev} ${y}`,
+        ()=>v.sort((a,b)=>a.top-b.top).map(a=>`<div class="box"><b>${evlink(a)}</b><br>${a.names.map(link).join(', ')}</div>`).join(''))).join(''))+
+        (q.length?`<h2>Vòng loại, giải khu vực</h2>`+grid(q.map(tour).join('')):''));
+    };
+    const tnda=folder('TNDA Tournament',`${ts.length} giải`,'TNDA Tournament',()=>{
+      const group=(key,sorter,img)=>grid(Object.entries(groupBy(ts,t=>t[key])).sort(sorter).map(([k,l])=>folder(k,`${l.length} giải`,img(k),()=>grid(l.map(tour).join('')))).join(''));
+      return `<div data-root><div class="bar">Chia theo <button data-ms="y" aria-pressed="true">năm</button><button data-ms="k" aria-pressed="false">tên giải</button></div><div data-v="y">${group('year',(a,b)=>b[0].localeCompare(a[0]),k=>'TNDA '+k)}</div><div data-v="k" hidden>${group('kind',(a,b)=>b[1].length-a[1].length,k=>k)}</div></div>`;
+    });
+    return `<div class="bar">Địa điểm <select id="place"><option value="">Tất cả</option>${places.map(p=>`<option${p===place?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`+
+    grid(national('VNC',/National Championship/i)+national('NVC',/Northern Vietnam/i)+national('BCVN',/BCVN/i)+tnda)+
+    ($('q').value||place?`<h2>${ts.length} giải phù hợp</h2>`+grid(ts.slice(0,60).map(tour).join(''))+(ts.length>60?'<p>Đang hiện 60 giải mới nhất. Gõ thêm từ khoá để lọc hẹp hơn.</p>':''):'');
+  },
+  'Deck vô địch'(){
+    const w=[];T.forEach(t=>t.r.forEach(x=>{if(x.rank===1&&x.deck&&has(x.deck+' '+x.n+' '+t.year))w.push({n:x.n,deck:x.deck,t})}));
+    return w.length?`<div class="grid">${Object.entries(groupBy(w,x=>x.t.year)).sort((a,b)=>b[0].localeCompare(a[0])).map(([y,l])=>box(`${y} <small>${l.length} lần vô địch</small>`,
+      `<div class="grid">${Object.entries(groupBy(l,x=>x.deck)).sort((a,b)=>b[1].length-a[1].length).map(([d,v])=>box(`<b>${esc(d)}</b><small>${v.length} lần</small>${pic('deck',d,'thumb')}`,v.map(x=>`<div>${link(x.n)}<br><small>${tlink(x.t)} ${esc(x.t.date)}</small></div>`).join(''),'art')).join('')}</div>`,'year')).join('')}</div>`:'';
+  },
+  'Thành tích lớn'(){
+    const key=group==='năm'?'year':'event',r=A.filter(x=>has(x.t+' '+x.names.join(' ')));
+    return `<div class="bar">Chia theo ${['năm','giải'].map(g=>`<button data-g="${g}" aria-pressed="${g===group}">${g}</button>`).join('')}</div>`+
+    Object.entries(groupBy(r,x=>x[key])).sort((a,b)=>group==='năm'?b[0].localeCompare(a[0]):a[0].localeCompare(b[0])).map(([k,l])=>box(`${esc(k)} <small>${l.length} mục</small>`,l.sort((a,b)=>b.year-a.year||a.top-b.top).map(x=>`<p><b>${evlink(x)}</b><br>${x.names.map(link).join(', ')}</p>`).join(''))).join('');
+  },
+  'Thành viên'(){
+    const year=c=>+(c.match(/\d{4}/)||[0])[0];
+    const bar=`<div class="bar">${[['list','Danh sách thành viên'],['Đang hoạt động','Đang hoạt động'],['Đã ngừng hoạt động','Ngừng hoạt động']].map(([v,t])=>`<button data-mt="${v}" aria-pressed="${v===mtab}">${t}</button>`).join('')}</div>`;
+    if(mtab==='list')return bar+memberPanel();
+    const l=M.filter(m=>m.status===mtab&&has(m.name+' '+m.cohort));
+    return bar+`<p>${l.length} người</p>`+Object.entries(groupBy(l,m=>m.cohort)).sort((a,b)=>year(b[0])-year(a[0])).map(([c,p])=>box(`${c}<small>${p.length} người</small>`,p.map(lazyCard).join(''))).join('');
+  },
+  'Giới thiệu'(){
+    const ys=T.map(t=>+t.year).filter(Boolean),on=M.filter(m=>m.status==='Đang hoạt động').length;
+    return `<div class="box"><h2>Thai Nguyen Duelist Association (TNDA)</h2>${INTRO.length?INTRO.map(p=>`<p>${esc(p)}</p>`).join(''):'<p>Hội người chơi Yu-Gi-Oh! tại Thái Nguyên.</p>'}</div>`+
+    `<div class="grid">${[['Giải đã tổ chức và tham gia ghi nhận',T.length],['Năm hoạt động được ghi lại',ys.length?Math.min(...ys)+'–'+Math.max(...ys):'–'],['Thành viên đang hoạt động',on],['Thành viên qua các thời kỳ',M.length]].map(([k,v])=>`<div class="box"><h2>${v}</h2><small>${k}</small></div>`).join('')}</div>`+
+    `<p><a href="${BLOG}">Blog chính thức của TNDA</a></p>`;
+  }
+};
+function render(){
+  $('nav').innerHTML=['Bảng xếp hạng','Giải đấu','Meta Breakdown','Deck vô địch','Thành tích lớn','Thành viên','Giới thiệu'].map(k=>`<button aria-pressed="${k===tab}" data-t="${k}">${k}</button>`).join('');
+  $('out').innerHTML=views[tab]()||'<p>Không có kết quả. Thử từ khoá ngắn hơn hoặc chọn mục khác.</p>';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-p],[data-mt],[data-o],[data-tid],[data-deck],[data-ev],[data-t],[data-s],[data-g],[data-tg],#back,#close,#dir');if(!b)return;
+  const q=b.dataset;
+  if(q.o||q.p||q.tid||q.deck!=null||q.ev){
+    stack.push(q.o?{o:+q.o}:q.p?{who:q.p}:q.tid?{tid:+q.tid}:q.ev?{ev:+q.ev}:{deck:q.deck,n:q.who});
+    return draw();
+  }
+  if(b.id==='back'){stack.pop();return draw()}
+  if(b.id==='close'){stack=[];return draw()}
+  if(b.id==='dir')asc=!asc;
+  else if(q.g)group=q.g;
+  else if(q.tg)tg=q.tg;
+  else if(q.mt)mtab=q.mt;
+  else if(q.s){const n=+q.s;asc=n===sort?!asc:n===1;sort=n}
+  else tab=q.t;
+  render();
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-ms]');if(!b)return;
+  const root=b.closest('[data-root],details');
+  root.querySelectorAll('[data-ms]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  root.querySelectorAll('[data-v]').forEach(x=>x.hidden=x.dataset.v!==b.dataset.ms);
+});
+document.addEventListener('toggle',e=>{
+  const d=e.target;if(!d.open||d.dataset.m==null||d.dataset.done)return;
+  const t=document.createElement('template');t.innerHTML=memberCard(M[+d.dataset.m]);
+  d.dataset.done=1;d.append(...[...t.content.firstElementChild.children].slice(1));
+},true);
+document.addEventListener('change',e=>{
+  if(e.target.id==='sort'){sort=+e.target.value;asc=sort===1}
+  else if(e.target.id==='min')min=+e.target.value;
+  else if(e.target.id==='place')place=e.target.value;
+  else if(e.target.id==='mp')mp=e.target.value;
+  else if(e.target.id==='mr')mr=+e.target.value;
+  else return;
+  render();
+});
+$('q').addEventListener('input',render);
+$('dlg').addEventListener('close',()=>stack=[]);
+
+const fail=()=>$('out').innerHTML=`<p>Không tải được dữ liệu. Kiểm tra mạng rồi tải lại trang, hoặc <a href="${BLOG}">mở blog gốc</a>.</p>`;
+window.tnda=f=>{load(f);render()};
+function fromBlog(){
+  const sc=document.createElement('script');
+  sc.src=BLOG+'feeds/posts/default?alt=json-in-script&callback=tnda&max-results=50';
+  sc.onerror=fail;document.body.appendChild(sc);
+}
+const cell=c=>{
+  if(!c||c.v==null)return '';
+  const d=String(c.v).match(/^Date\((\d+),(\d+),(\d+)/);
+  return d?`${d[3].padStart(2,'0')}/${String(+d[2]+1).padStart(2,'0')}/${d[1]}`:String(c.v).trim();
+};
+function readSheet(id,name,need){
+  return new Promise((ok,no)=>{
+    const fn='gs_'+name,sc=document.createElement('script'),timer=setTimeout(()=>no(Error(name)),15000);
+    window[fn]=r=>{
+      clearTimeout(timer);
+      const head=r.table?r.table.cols.map(c=>c.label.trim()):[];
+      if(!need.every(h=>head.includes(h)))return no(Error(name));
+      ok(r.table.rows.map(row=>Object.fromEntries(head.map((h,i)=>[h,cell(row.c[i])]))));
+    };
+    sc.src=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?headers=1&sheet=${name}&tqx=responseHandler:${fn}`;
+    sc.onerror=()=>no(Error(name));document.body.appendChild(sc);
+  });
+}
+function loadSheets(g,k,events,tv,intro){
+  const byNo=new Map();
+  g.filter(x=>x.SoGiai).forEach(x=>{
+    const date=x.Ngay||'',name=x.TenGiai||'';
+    const t={no:+x.SoGiai,name,date,r:[],year:(date.match(/20\d\d(?!.*20\d\d)/)||[x.Nam||'Khác'])[0],kind:x.LoaiGiai||(KINDS.find(y=>y[1].test(name))||['Giải khác'])[0]};
+    byNo.set(t.no,t);T.push(t);
+  });
+  k.forEach(x=>{const t=byNo.get(+x.SoGiai);if(t&&x.Duelist)t.r.push({rank:+x.Hang,n:x.Duelist,deck:x.Deck||''})});
+  T.sort((a,b)=>stamp(b.date)-stamp(a.date)||b.no-a.no);
+  T.forEach((t,i)=>{t.id=i;t.r.sort((a,b)=>a.rank-b.rank)});
+  // Bảng xếp hạng tự cộng từ sheet KetQua
+  const sum=new Map();
+  T.forEach(t=>t.r.forEach(x=>{
+    const c=sum.get(x.n)||[0,0,0,0,0];sum.set(x.n,c);c[0]++;if(x.rank>=1&&x.rank<=4)c[x.rank]++;
+  }));
+  for(const [n,[all,...p]] of sum){
+    const total=p.reduce((a,b)=>a+b),pct=v=>Math.round(v/all*100);
+    S.push([0,n,all,...p,total,pct(p[0]),pct(total)]);
+  }
+  events.forEach(([event,rows])=>rows.filter(x=>x.Duelist).forEach(x=>{
+    const title=x.MoTa||`Top ${x.Top} ${event} ${x.Nam}`+(x.DiaDiem?` (${x.DiaDiem})`:'');
+    let a=A.find(y=>y.t===title);
+    if(!a)A.push(a={t:title,top:+x.Top||99,event,year:String(x.Nam||'Khác'),place:x.DiaDiem||'',names:[]});
+    a.names.push(x.Duelist);
+  }));
+  tv.filter(x=>x.HoTen).forEach(x=>{
+    const places=[1,2,3,4].map(rank=>({rank,list:T.flatMap(t=>t.r.filter(r=>r.n===x.HoTen&&r.rank===rank).map(()=>`${t.name} (${t.date})`))})).filter(p=>p.list.length);
+    const info=[['Sinh nhật',x.SinhNhat],['Số điện thoại',x.SoDienThoai],['Ngày gia nhập',x.NgayGiaNhap]].filter(y=>y[1]).map(y=>y.join(': '));
+    M.push({name:x.HoTen,status:/ngừng/i.test(x.TrangThai)?'Đã ngừng hoạt động':'Đang hoạt động',cohort:x.Lua?'Lứa '+x.Lua:'Khác',info,places});
+  });
+  INTRO.push(...intro.map(x=>x.NoiDung).filter(Boolean));
+}
+async function start(){
+  const id=(SHEET.match(/\/d\/([\w-]+)/)||[,SHEET.trim()])[1];
+  if(!id)return fromBlog();
+  try{
+    const ev=['VNC','NVC','BCVN'];
+    const [g,k,tv,intro,...e]=await Promise.all([
+      readSheet(id,'GiaiDau',['SoGiai','TenGiai','Ngay']),
+      readSheet(id,'KetQua',['SoGiai','Hang','Duelist']),
+      readSheet(id,'ThanhVien',['HoTen','TrangThai']),
+      readSheet(id,'GioiThieu',['NoiDung']).catch(()=>[]),
+      ...ev.map(n=>readSheet(id,n,['Nam','Top','Duelist']))
+    ]);
+    loadSheets(g,k,ev.map((n,i)=>[n,e[i]]),tv,intro);
+    render();
+  }catch(err){
+    $('out').innerHTML=`<p>Không đọc được sheet “${esc(err.message)}” trên Google Sheets. Kiểm tra: đã bật chia sẻ “Bất kỳ ai có đường liên kết – Người xem” và đúng tên sheet, tên cột chưa.</p>`;
+  }
+}
+start();
+</script>
+</body>
+</html>
