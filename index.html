@@ -299,9 +299,9 @@ document.addEventListener('click',e=>{if(e.target.id==='mrev'){mrev=!mrev;$('mli
 const views={
   'Meta Breakdown':metaView,
   'Bảng xếp hạng'(){
-    const r=S.filter(x=>x[2]>=min).sort((a,b)=>(sort===1?a[1].localeCompare(b[1],'vi'):a[sort]-b[sort]||a[7]-b[7])*(asc?1:-1));
+    const r=S.filter(x=>x[2]>=min).sort((a,b)=>(sort===10?a[3]-b[3]||a[4]-b[4]||a[5]-b[5]||a[6]-b[6]:sort===1?a[1].localeCompare(b[1],'vi'):a[sort]-b[sort]||a[7]-b[7])*(asc?1:-1));
     r.forEach((x,i)=>x[0]=i+1);
-    return `<div class="bar">Xếp theo <select id="sort">${COLS.slice(1).map((c,i)=>`<option value="${i+1}"${i+1===sort?' selected':''}>${c}</option>`).join('')}</select><button id="dir">${asc?'Tăng dần':'Giảm dần'}</button><select id="min" aria-label="Số giải tối thiểu">${[0,10,30,50,100].map(n=>`<option value="${n}"${n===min?' selected':''}>${n?'Từ '+n+' giải':'Mọi số giải'}</option>`).join('')}</select></div>`+
+    return `<div class="bar">Xếp theo <select id="sort"><option value="10"${sort===10?' selected':''}>Rank</option>${COLS.slice(1).map((c,i)=>`<option value="${i+1}"${i+1===sort?' selected':''}>${c}</option>`).join('')}</select><button id="dir">${asc?'Tăng dần':'Giảm dần'}</button><select id="min" aria-label="Số giải tối thiểu">${[0,10,30,50,100].map(n=>`<option value="${n}"${n===min?' selected':''}>${n?'Từ '+n+' giải':'Mọi số giải'}</option>`).join('')}</select></div>`+
     `<div class="scroll"><table><tr>${COLS.map((h,i)=>`<th${i?` data-s="${i}"`:''}>${h}${i===sort?(asc?' ▴':' ▾'):''}</th>`).join('')}</tr>${r.filter(x=>has(x[1])).map(x=>`<tr>${x.map((v,i)=>`<td>${i===1?link(v):i>7?v+'%':v}</td>`).join('')}</tr>`).join('')}</table></div>`;
   },
   'Giải đấu'(){
