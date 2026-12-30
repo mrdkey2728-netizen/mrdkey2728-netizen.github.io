@@ -68,6 +68,9 @@ label{display:inline-block;margin:0 12px 4px 0;white-space:nowrap}input[type=che
 #mlist a.box{display:flex;gap:12px;align-items:center;margin:0}#mlist a.box>div{min-width:0}
 .sq.ava{width:72px;height:72px;flex:none}
 svg.pie{border-radius:0;aspect-ratio:1;display:block}
+.bar.sub{gap:20px;border-bottom:1px solid var(--line)}
+.sub button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:6px 2px;color:var(--mut)}
+.sub button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -88,10 +91,15 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
 const has=s=>norm(s).includes(norm($('q').value));
 const open=()=>$('q').value?' open':'';
-let statusMap;
+let statusMap,only=true;
+// khoá so tên: bỏ qua hoa thường, khoảng trắng thừa, kiểu gõ dấu (Hoà = Hòa)
+const TONE=/[\u0300\u0301\u0303\u0309\u0323]/g;
+const key=n=>String(n).normalize('NFD').toLowerCase().replace(/\s+/g,' ').trim().split(' ').map(w=>w.replace(TONE,'')+(w.match(TONE)||[]).join('')).join(' ');
+const byRank=(a,b)=>b[3]-a[3]||b[4]-a[4]||b[5]-a[5]||b[6]-a[6];
+const memberKeys=()=>new Set(M.map(m=>key(m.name)));
 function dot(n){
-  if(!statusMap||!statusMap.size)statusMap=new Map(M.map(m=>[norm(m.name),m.status]));
-  const s=statusMap.get(norm(n));
+  if(!statusMap||!statusMap.size)statusMap=new Map(M.map(m=>[key(m.name),m.status]));
+  const s=statusMap.get(key(n));
   const label=s||'Không có trong danh sách thành viên';
   return `<span class="st${s?(s==='Đang hoạt động'?'':' off'):' none'}" role="img" aria-label="${label}" title="${label}"></span>`;
 }
@@ -267,11 +275,11 @@ const MF={st:new Set(),yr:new Set(),age:new Set()};
 let msort='rank',mrev=false,mtab='list';
 const AGES=[['Dưới 18',0,17],['18–22',18,22],['23–27',23,27],['28–32',28,32],['Từ 33',33,200]];
 function facts(){
-  const order=[...S].sort((a,b)=>b[7]-a[7]||b[3]-a[3]),rank=new Map(order.map((x,i)=>[norm(x[1]),i+1]));
+  const keys=memberKeys(),order=S.filter(x=>keys.has(key(x[1]))).sort(byRank),rank=new Map(order.map((x,i)=>[key(x[1]),i+1]));
   const year=(m,re)=>+(((m.info.find(i=>re.test(i))||'').match(/(?:19|20)\d\d/)||[0])[0]);
   return M.map(m=>{
     const born=year(m,/sinh nhật/i),age=born?new Date().getFullYear()-born:0;
-    return {m,age,join:year(m,/gia nhập/i)||+((m.cohort.match(/\d{4}/)||[0])[0]),rank:rank.get(norm(m.name))||0,
+    return {m,age,join:year(m,/gia nhập/i)||+((m.cohort.match(/\d{4}/)||[0])[0]),rank:rank.get(key(m.name))||0,
       group:age?AGES.find(a=>age>=a[1]&&age<=a[2])[0]:'Chưa rõ'};
   });
 }
@@ -286,7 +294,7 @@ function memberPanel(){
   const checks=(k,vals)=>vals.map(v=>`<label><input type="checkbox" data-f="${k}" value="${v}"${MF[k].has(String(v))?' checked':''}>${v}</label>`).join('');
   const years=[...new Set(facts().map(x=>x.join||'Chưa rõ'))].sort().reverse();
   return box('Trạng thái',checks('st',['Đang hoạt động','Đã ngừng hoạt động']),'','')+box('Năm gia nhập',checks('yr',years),'','')+box('Độ tuổi',checks('age',[...AGES.map(a=>a[0]),'Chưa rõ']),'','')+
-  `<div class="bar">Xếp theo <select id="msort">${[['rank','Bảng xếp hạng'],['join','Năm gia nhập'],['age','Độ tuổi']].map(([v,t])=>`<option value="${v}"${v===msort?' selected':''}>${t}</option>`).join('')}</select><button id="mrev">Đảo thứ tự</button></div><div id="mlist">${memberList()}</div>`;
+  `<div class="bar">Xếp theo <select id="msort">${[['rank','Rank'],['join','Năm gia nhập'],['age','Độ tuổi']].map(([v,t])=>`<option value="${v}"${v===msort?' selected':''}>${t}</option>`).join('')}</select><button id="mrev">Đảo thứ tự</button></div><div id="mlist">${memberList()}</div>`;
 }
 document.addEventListener('change',e=>{
   const t=e.target,k=t.dataset&&t.dataset.f;
@@ -299,9 +307,9 @@ document.addEventListener('click',e=>{if(e.target.id==='mrev'){mrev=!mrev;$('mli
 const views={
   'Meta Breakdown':metaView,
   'Bảng xếp hạng'(){
-    const r=S.filter(x=>x[2]>=min).sort((a,b)=>(sort===10?a[3]-b[3]||a[4]-b[4]||a[5]-b[5]||a[6]-b[6]:sort===1?a[1].localeCompare(b[1],'vi'):a[sort]-b[sort]||a[7]-b[7])*(asc?1:-1));
+    const keys=memberKeys(),r=S.filter(x=>x[2]>=min&&(!only||keys.has(key(x[1])))).sort((a,b)=>(sort===10?a[3]-b[3]||a[4]-b[4]||a[5]-b[5]||a[6]-b[6]:sort===1?a[1].localeCompare(b[1],'vi'):a[sort]-b[sort]||a[7]-b[7])*(asc?1:-1));
     r.forEach((x,i)=>x[0]=i+1);
-    return `<div class="bar">Xếp theo <select id="sort"><option value="10"${sort===10?' selected':''}>Rank</option>${COLS.slice(1).map((c,i)=>`<option value="${i+1}"${i+1===sort?' selected':''}>${c}</option>`).join('')}</select><button id="dir">${asc?'Tăng dần':'Giảm dần'}</button><select id="min" aria-label="Số giải tối thiểu">${[0,10,30,50,100].map(n=>`<option value="${n}"${n===min?' selected':''}>${n?'Từ '+n+' giải':'Mọi số giải'}</option>`).join('')}</select></div>`+
+    return `<div class="bar">Xếp theo <select id="sort"><option value="10"${sort===10?' selected':''}>Rank</option>${COLS.slice(1).map((c,i)=>`<option value="${i+1}"${i+1===sort?' selected':''}>${c}</option>`).join('')}</select><button id="dir">${asc?'Tăng dần':'Giảm dần'}</button><select id="only" aria-label="Đối tượng"><option value="1"${only?' selected':''}>Chỉ thành viên</option><option value=""${only?'':' selected'}>Mọi duelist</option></select><select id="min" aria-label="Số giải tối thiểu">${[0,10,30,50,100].map(n=>`<option value="${n}"${n===min?' selected':''}>${n?'Từ '+n+' giải':'Mọi số giải'}</option>`).join('')}</select></div>`+
     `<div class="scroll"><table><tr>${COLS.map((h,i)=>`<th${i?` data-s="${i}"`:''}>${h}${i===sort?(asc?' ▴':' ▾'):''}</th>`).join('')}</tr>${r.filter(x=>has(x[1])).map(x=>`<tr>${x.map((v,i)=>`<td>${i===1?link(v):i>7?v+'%':v}</td>`).join('')}</tr>`).join('')}</table></div>`;
   },
   'Giải đấu'(){
@@ -337,7 +345,7 @@ const views={
   },
   'Thành viên'(){
     const year=c=>+(c.match(/\d{4}/)||[0])[0];
-    const bar=`<div class="bar">${[['list','Danh sách thành viên'],['Đang hoạt động','Đang hoạt động'],['Đã ngừng hoạt động','Ngừng hoạt động']].map(([v,t])=>`<button data-mt="${v}" aria-pressed="${v===mtab}">${t}</button>`).join('')}</div>`;
+    const bar=`<div class="bar sub">${[['list','Danh sách thành viên'],['Đang hoạt động','Đang hoạt động'],['Đã ngừng hoạt động','Ngừng hoạt động']].map(([v,t])=>`<button data-mt="${v}" aria-pressed="${v===mtab}">${t}</button>`).join('')}</div>`;
     if(mtab==='list')return bar+memberPanel();
     const l=M.filter(m=>m.status===mtab&&has(m.name+' '+m.cohort));
     return bar+`<p>${l.length} người</p>`+Object.entries(groupBy(l,m=>m.cohort)).sort((a,b)=>year(b[0])-year(a[0])).map(([c,p])=>box(`${c}<small>${p.length} người</small>`,p.map(lazyCard).join(''))).join('');
@@ -383,6 +391,7 @@ document.addEventListener('toggle',e=>{
 },true);
 document.addEventListener('change',e=>{
   if(e.target.id==='sort'){sort=+e.target.value;asc=sort===1}
+  else if(e.target.id==='only')only=!!e.target.value;
   else if(e.target.id==='min')min=+e.target.value;
   else if(e.target.id==='place')place=e.target.value;
   else if(e.target.id==='mp')mp=e.target.value;
@@ -419,6 +428,10 @@ function readSheet(id,name,need){
   });
 }
 function loadSheets(g,k,events,tv,intro){
+  // đưa mọi cách viết của một tên về cùng một kiểu, ưu tiên kiểu trong sheet ThanhVien
+  const names=new Map(),canon=n=>{const id=key(n);if(!names.has(id))names.set(id,n.normalize('NFC').replace(/\s+/g,' ').trim());return names.get(id)};
+  tv.forEach(x=>{if(x.HoTen)x.HoTen=canon(x.HoTen)});
+  [k,...events.map(e=>e[1])].forEach(rows=>rows.forEach(x=>{if(x.Duelist)x.Duelist=canon(x.Duelist)}));
   const byNo=new Map();
   g.filter(x=>x.SoGiai).forEach(x=>{
     const date=x.Ngay||'',name=x.TenGiai||'';
