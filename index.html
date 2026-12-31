@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TNDA – Tra cứu giải đấu và duelist</title>
 <style>
-:root{color-scheme:light;--bg:#eef0f6;--card:#fff;--ink:#181a2e;--mut:#5c607a;--line:#d8dbe8;--top:#26215c;--gold:#e7b54a;--link:#4a3fc0}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121224;--card:#1c1c34;--ink:#ececf7;--mut:#a3a6c4;--line:#33345a;--link:#b0a8ff}}
+:root{color-scheme:dark;--bg:#121224;--card:#1c1c34;--ink:#ececf7;--mut:#a3a6c4;--line:#33345a;--top:#26215c;--gold:#e7b54a;--link:#b0a8ff}
+:root[data-theme=light]{color-scheme:light;--bg:#eef0f6;--card:#fff;--ink:#181a2e;--mut:#5c607a;--line:#d8dbe8;--link:#4a3fc0}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
 header{background:var(--top);color:#fff;padding:20px 16px;border-bottom:4px solid var(--gold)}
 .w{max-width:960px;margin:auto}h1{margin:0 0 12px;font-size:1.5rem}h2{font-size:1.15rem}
@@ -71,10 +71,17 @@ svg.pie{border-radius:0;aspect-ratio:1;display:block}
 .bar.sub{gap:20px;border-bottom:1px solid var(--line)}
 .sub button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:6px 2px;color:var(--mut)}
 .sub button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--gold)}
+dialog>.bar{z-index:5}
+.head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.stats td,.stats th{border:1px solid var(--line);text-align:center;cursor:default;padding:5px 8px}
+.stats td:nth-child(2),.stats th:nth-child(2){text-align:left}
+.stats td:nth-child(3){color:#f0555a;font-weight:700}.stats .best{color:#f0555a;font-weight:700}
+.scroll,.scroll>table{transform:rotateX(180deg)}
 </style>
+<script>try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 </head>
 <body>
-<header><div class="w"><h1>Thai Nguyen Duelist Association</h1>
+<header><div class="w"><div class="head"><h1>Thai Nguyen Duelist Association</h1><button id="theme" type="button">Sáng / Tối</button></div>
 <input id="q" type="search" placeholder="Tìm duelist, deck, giải đấu… (gõ không dấu cũng được)" aria-label="Tìm kiếm"></div></header>
 <main class="w"><nav id="nav"></nav><div id="out">Đang tải dữ liệu…</div></main>
 <dialog id="dlg"><div class="bar"><button id="back">Quay lại</button><button id="close">Đóng</button></div><div id="info"></div></dialog>
@@ -85,7 +92,7 @@ const BLOG='https://tnda-yugioh.blogspot.com/';
 const T=[],S=[],A=[],M=[],INTRO=[];
 const KINDS=[['Vòng loại VNC',/National Championship/i],['BCVN',/BCVN/i],['G23-League',/G23/i],['G-League Open',/G-League Open/i],['G-League Official',/G-League Official/i],['G-League khác',/G-League/i],['Geim Store Championship',/Geim Store Championship/i],['Geim Store Fast',/Geim Store Fast/i],['Geim Store khác',/Geim/i],['PY-SC Duelist Team',/PY-?SC/i],['TNUT Duelist Team',/TNUT/i],['ICTU Duelist Team',/ICTU/i],['Road to VNC/BCVN',/Road to/i],['TNDA Championship',/Duelist Association Championship/i],['TNDA Official',/Official/i],['TNDA Mini',/Mini/i],['TNDA Special',/Special/i],['TNDA Open',/Open/i],['TNDA Troll',/Troll/i],['TNDA Fast Food',/Fast ?Food/i],['TNDA Real Card',/Real Card/i]];
 const COLS=['Hạng','Duelist','Số giải','Nhất','Nhì','Ba','Tư','Tổng','% vô địch','% top 4'];
-let tab='Bảng xếp hạng',sort=7,asc=false,stack=[],group='năm',tg='năm',min=0,mp='',mr=99,place='';
+let tab='Bảng xếp hạng',sort=10,asc=false,stack=[],group='năm',tg='năm',min=0,mp='',mr=99,place='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().trim();
@@ -186,6 +193,7 @@ const tour=t=>tile(`data-tid="${t.id}"`,`#${t.no} ${t.name}`,t.date,String(t.no)
 const GROUPS=[];
 const folder=(title,sub,img,body)=>tile(`data-o="${GROUPS.push({title,body})-1}"`,title,sub,img);
 const grid=h=>`<div class="grid tiles">${h}</div>`;
+const deckTile=(deck,sub,body)=>`<a class="box art" data-o="${GROUPS.push({title:deck,body:()=>pic('deck',deck,'thumb')+'<div style="clear:both">'+body+'</div>'})-1}"><b>${esc(deck)}</b>${sub}${pic('deck',deck,'thumb')}</a>`;
 function stamp(s){
   const d=[...s.matchAll(/(?:(\d{1,2})\/)?(\d{1,2})\/((?:19|20)\d\d)/g)].pop();
   return d?d[3]*10000+d[2]*100+(+d[1]||0):0;
@@ -196,14 +204,14 @@ function memberCard(m){
   const byRank=m.places.map(p=>box(`Hạng ${p.rank} <small>${p.list.length} lần</small>`,`<ul>${[...p.list].sort((x,y)=>stamp(y)-stamp(x)).map(x=>`<li>${entry(x,m.name,p.rank)}</li>`).join('')}</ul>`,'','')).join('');
   const all=m.places.flatMap(p=>p.list.map(x=>({x,rank:p.rank,d:stamp(x)})));
   const byTime=Object.entries(groupBy(all,a=>Math.floor(a.d/10000)||'Khác')).sort((a,b)=>String(b[0]).localeCompare(String(a[0]))).map(([y,l])=>box(`${y} <small>${l.length} thành tích</small>`,`<ul>${l.sort((a,b)=>b.d-a.d).map(a=>`<li><b>Hạng ${a.rank}</b> · ${entry(a.x,m.name,a.rank)}</li>`).join('')}</ul>`,'','')).join('');
-  const ach=m.places.length?box('Thành tích',`<div class="bar">Xếp theo <button data-ms="rank" aria-pressed="true">hạng</button><button data-ms="time" aria-pressed="false">thời gian</button></div><div data-v="rank">${byRank}</div><div data-v="time" hidden>${byTime}</div>`,'',''):'';
+  const ach=m.places.length?box('Thành tích',`<div class="bar sub"><button data-ms="rank" aria-pressed="true">Theo hạng</button><button data-ms="time" aria-pressed="false">Theo thời gian</button></div><div data-v="rank">${byRank}</div><div data-v="time" hidden>${byTime}</div>`,'',''):'';
   return box(esc(m.name),`<div class="card">${pic('thanh-vien',m.name,'face')}<div>${info}</div></div>`+ach,'','');
 }
 const when=x=>{const m=x.t.match(/(\d{1,2})\/((?:19|20)\d\d)/);return x.year*100+(m?+m[1]:0)};
 function profile(n){
   const s=S.find(x=>x[1]===n),a=A.filter(x=>x.names.includes(n)).sort((p,q)=>when(q)-when(p)),h=T.filter(t=>t.r.some(x=>x.n===n)),decks={};
   h.forEach(t=>t.r.forEach(x=>{if(x.n===n&&x.deck)decks[x.deck]=(decks[x.deck]||0)+1}));
-  const m=M.find(x=>x.name===n),basic=m?m.info.filter(i=>!/điện thoại|thành tích/i.test(i)):[];
+  const m=M.find(x=>x.name===n),basic=m?m.info.filter(i=>!/thành tích/i.test(i)):[];
   return `<h2>${dot(n)}${esc(n)}</h2><div class="card">${pic('thanh-vien',n,'face')}<div>`+
   basic.map(i=>`<div>${esc(i)}</div>`).join('')+
   (s?`<div>${s[2]} giải · Vô địch ${s[3]} (${s[8]}%) · Á quân ${s[4]} · Hạng ba ${s[5]} · Hạng tư ${s[6]}</div>`:'')+'</div></div>'+
@@ -262,13 +270,13 @@ function metaView(){
   const opt=(v,label,cur)=>`<option value="${v}"${v==cur?' selected':''}>${label}</option>`;
   return `<div class="bar">Thời gian <select id="mp">${['Tất cả',...all].map(k=>opt(k,k.replace('-Q',' · Quý '),mp)).join('')}</select> Tính <select id="mr">${[[99,'mọi người có ghi deck'],[8,'Top 8'],[4,'Top 4'],[1,'Vô địch']].map(([v,l])=>opt(v,l,mr)).join('')}</select></div>`+
   (e.length?`<p>Thống kê ${e.length} lượt deck từ ${new Set(e.map(x=>x.t)).size} giải, gồm ${g.length} loại deck.</p>
-  <div class="meta">${pieSvg(slices,e.length)}<ul>${slices.map(([k,n,c])=>`<li><span class="dot" style="background:${c}"></span>${esc(k)} <b>${pct(n)}</b></li>`).join('')}</ul></div><div class="grid">`+
+  <div class="meta">${pieSvg(slices,e.length)}<ul>${slices.map(([k,n,c])=>`<li><span class="dot" style="background:${c}"></span>${esc(k)} <b>${pct(n)}</b></li>`).join('')}</ul></div><div class="grid tiles">`+
   g.filter(([k,l])=>has(k+' '+l.map(x=>x.deck+' '+x.n).join(' '))).map(([k,l])=>{
     const v=count(l,x=>x.deck);
-    return box(`<b>${esc(k)}</b><small>${l.length} lần · ${pct(l.length)}</small><small>${l.filter(x=>x.rank===1).length} lần vô địch</small>${pic('deck',k,'thumb')}`,
+    return deckTile(k,`<small style="display:block">${l.length} lần · ${pct(l.length)}</small><small style="display:block">${l.filter(x=>x.rank===1).length} lần vô địch</small>`,
     (v.length>1||v[0][0]!==k?`<p><b>Biến thể:</b> ${v.map(([d,n])=>`${n} ${esc(d)}`).join(', ')}</p>`:'')+
     `<p><b>Người dùng nhiều:</b> ${count(l,x=>x.n).slice(0,5).map(([n,c])=>`${link(n)} (${c})`).join(', ')}</p>`+
-    l.slice(0,10).map(x=>`<div class="row">Hạng ${x.rank} · ${link(x.n)} · ${tlink(x.t)} <small>${esc(x.t.date)}</small></div>`).join(''),'art');
+    l.slice(0,10).map(x=>`<div class="row">Hạng ${x.rank} · ${link(x.n)} · ${tlink(x.t)} <small>${esc(x.t.date)}</small></div>`).join(''));
   }).join('')+'</div>':'<p>Kỳ này chưa có giải nào ghi tên deck.</p>');
 }
 const MF={st:new Set(),yr:new Set(),age:new Set()};
@@ -313,7 +321,6 @@ const views={
     `<div class="scroll"><table><tr>${COLS.map((h,i)=>`<th${i?` data-s="${i}"`:''}>${h}${i===sort?(asc?' ▴':' ▾'):''}</th>`).join('')}</tr>${r.filter(x=>has(x[1])).map(x=>`<tr>${x.map((v,i)=>`<td>${i===1?link(v):i>7?v+'%':v}</td>`).join('')}</tr>`).join('')}</table></div>`;
   },
   'Giải đấu'(){
-    GROUPS.length=0;
     const tplace=t=>/online/i.test(t.name)?'Online':'Thái Nguyên';
     const places=[...new Set([...A.map(a=>a.place),...T.map(tplace)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'));
     const ts=T.filter(t=>(!place||tplace(t)===place)&&has([t.name,t.date,tplace(t),...t.r.map(x=>x.n+' '+x.deck)].join(' ')));
@@ -327,7 +334,7 @@ const views={
     };
     const tnda=folder('TNDA Tournament',`${ts.length} giải`,'TNDA Tournament',()=>{
       const group=(key,sorter,img)=>grid(Object.entries(groupBy(ts,t=>t[key])).sort(sorter).map(([k,l])=>folder(k,`${l.length} giải`,img(k),()=>grid(l.map(tour).join('')))).join(''));
-      return `<div data-root><div class="bar">Chia theo <button data-ms="y" aria-pressed="true">năm</button><button data-ms="k" aria-pressed="false">tên giải</button></div><div data-v="y">${group('year',(a,b)=>b[0].localeCompare(a[0]),k=>'TNDA '+k)}</div><div data-v="k" hidden>${group('kind',(a,b)=>b[1].length-a[1].length,k=>k)}</div></div>`;
+      return `<div data-root><div class="bar sub"><button data-ms="y" aria-pressed="true">Theo năm</button><button data-ms="k" aria-pressed="false">Theo tên giải</button></div><div data-v="y">${group('year',(a,b)=>b[0].localeCompare(a[0]),k=>'TNDA '+k)}</div><div data-v="k" hidden>${group('kind',(a,b)=>b[1].length-a[1].length,k=>k)}</div></div>`;
     });
     return `<div class="bar">Địa điểm <select id="place"><option value="">Tất cả</option>${places.map(p=>`<option${p===place?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`+
     grid(national('VNC',/National Championship/i)+national('NVC',/Northern Vietnam/i)+national('BCVN',/BCVN/i)+tnda)+
@@ -335,17 +342,20 @@ const views={
   },
   'Deck vô địch'(){
     const w=[];T.forEach(t=>t.r.forEach(x=>{if(x.rank===1&&x.deck&&has(x.deck+' '+x.n+' '+t.year))w.push({n:x.n,deck:x.deck,t})}));
-    return w.length?`<div class="grid">${Object.entries(groupBy(w,x=>x.t.year)).sort((a,b)=>b[0].localeCompare(a[0])).map(([y,l])=>box(`${y} <small>${l.length} lần vô địch</small>`,
-      `<div class="grid">${Object.entries(groupBy(l,x=>x.deck)).sort((a,b)=>b[1].length-a[1].length).map(([d,v])=>box(`<b>${esc(d)}</b><small>${v.length} lần</small>${pic('deck',d,'thumb')}`,v.map(x=>`<div>${link(x.n)}<br><small>${tlink(x.t)} ${esc(x.t.date)}</small></div>`).join(''),'art')).join('')}</div>`,'year')).join('')}</div>`:'';
+    const byDeck=()=>`<div class="grid tiles">${Object.entries(groupBy(w,x=>x.deck)).sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0])).map(([d,v])=>deckTile(d,`<small style="display:block">${v.length} lần vô địch</small>`,v.map(x=>`<div class="row">${link(x.n)} · ${tlink(x.t)} <small>${esc(x.t.date)}</small></div>`).join(''))).join('')}</div>`;
+    const bar=subBar('dt',[['year','Theo năm'],['deck','Theo Deck']],dtab);
+    if(w.length&&dtab==='deck')return bar+byDeck();
+    return w.length?bar+`<div class="grid">${Object.entries(groupBy(w,x=>x.t.year)).sort((a,b)=>b[0].localeCompare(a[0])).map(([y,l])=>box(`${y} <small>${l.length} lần vô địch</small>`,
+      `<div class="grid tiles">${Object.entries(groupBy(l,x=>x.deck)).sort((a,b)=>b[1].length-a[1].length).map(([d,v])=>deckTile(d,`<small style="display:block">${v.length} lần</small>`,v.map(x=>`<div>${link(x.n)}<br><small>${tlink(x.t)} ${esc(x.t.date)}</small></div>`).join(''))).join('')}</div>`,'year')).join('')}</div>`:'';
   },
   'Thành tích lớn'(){
     const key=group==='năm'?'year':'event',r=A.filter(x=>has(x.t+' '+x.names.join(' ')));
-    return `<div class="bar">Chia theo ${['năm','giải'].map(g=>`<button data-g="${g}" aria-pressed="${g===group}">${g}</button>`).join('')}</div>`+
+    return subBar('g',[['năm','Theo năm'],['giải','Theo giải']],group)+
     Object.entries(groupBy(r,x=>x[key])).sort((a,b)=>group==='năm'?b[0].localeCompare(a[0]):a[0].localeCompare(b[0])).map(([k,l])=>box(`${esc(k)} <small>${l.length} mục</small>`,l.sort((a,b)=>b.year-a.year||a.top-b.top).map(x=>`<p><b>${evlink(x)}</b><br>${x.names.map(link).join(', ')}</p>`).join(''))).join('');
   },
   'Thành viên'(){
     const year=c=>+(c.match(/\d{4}/)||[0])[0];
-    const bar=`<div class="bar sub">${[['list','Danh sách thành viên'],['Đang hoạt động','Đang hoạt động'],['Đã ngừng hoạt động','Ngừng hoạt động']].map(([v,t])=>`<button data-mt="${v}" aria-pressed="${v===mtab}">${t}</button>`).join('')}</div>`;
+    const bar=subBar('mt',[['list','Danh sách thành viên'],['Đang hoạt động','Đang hoạt động'],['Đã ngừng hoạt động','Ngừng hoạt động']],mtab);
     if(mtab==='list')return bar+memberPanel();
     const l=M.filter(m=>m.status===mtab&&has(m.name+' '+m.cohort));
     return bar+`<p>${l.length} người</p>`+Object.entries(groupBy(l,m=>m.cohort)).sort((a,b)=>year(b[0])-year(a[0])).map(([c,p])=>box(`${c}<small>${p.length} người</small>`,p.map(lazyCard).join(''))).join('');
@@ -357,12 +367,30 @@ const views={
     `<p><a href="${BLOG}">Blog chính thức của TNDA</a></p>`;
   }
 };
+// bảng đếm số lần đạt hạng từ 1 đến maxRank của từng thành viên qua các năm
+function yearTable(title,label,maxRank,markBest){
+  const keys=memberKeys(),years=[...new Set(T.map(t=>+t.year).filter(Boolean))].sort((a,b)=>b-a),sum=new Map();
+  T.forEach(t=>t.r.forEach(x=>{
+    if(!(x.rank>=1&&x.rank<=maxRank)||!keys.has(key(x.n)))return;
+    const c=sum.get(x.n)||{n:x.n,all:0,y:{}};sum.set(x.n,c);c.all++;c.y[+t.year]=(c.y[+t.year]||0)+1;
+  }));
+  const rows=[...sum.values()].sort((a,b)=>b.all-a.all||a.n.localeCompare(b.n,'vi')),best={};
+  years.forEach(y=>best[y]=Math.max(...rows.map(r=>r.y[y]||0)));
+  const body=rows.map((r,i)=>has(r.n)?`<tr><td>${i+1}</td><td>${link(r.n)}</td><td>${r.all}</td>${years.map(y=>`<td${markBest&&r.y[y]&&r.y[y]===best[y]?' class="best"':''}>${r.y[y]||''}</td>`).join('')}</tr>`:'').join('');
+  return body&&`<h2>${title}</h2>${markBest?'<small>Số màu đỏ ở mỗi năm là cao nhất năm đó.</small>':''}<div class="scroll"><table class="stats"><tr><th>STT</th><th>Duelist</th><th>${label}</th>${years.map(y=>`<th>${y}</th>`).join('')}</tr>${body}</table></div>`;
+}
+const subBar=(attr,items,cur)=>`<div class="bar sub">${items.map(([v,t])=>`<button data-${attr}="${v}" aria-pressed="${v===cur}">${t}</button>`).join('')}</div>`;
+let ttab='win',dtab='year';
+const topViews={win:()=>yearTable('Thống kê số lần vô địch của duelist qua từng năm','Vô địch',1,true),
+  top4:()=>yearTable('Thống kê số lần vào Top 4 của duelist qua từng năm','Top 4',4,false)};
+views['Bảng thống kê top']=()=>subBar('tt',[['win','Vô địch theo năm'],['top4','Top 4 theo năm']],ttab)+(topViews[ttab]()||'<p>Không có kết quả.</p>');
 function render(){
-  $('nav').innerHTML=['Bảng xếp hạng','Giải đấu','Meta Breakdown','Deck vô địch','Thành tích lớn','Thành viên','Giới thiệu'].map(k=>`<button aria-pressed="${k===tab}" data-t="${k}">${k}</button>`).join('');
+  GROUPS.length=0;
+  $('nav').innerHTML=['Bảng xếp hạng','Bảng thống kê top','Giải đấu','Meta Breakdown','Deck vô địch','Thành tích lớn','Thành viên','Giới thiệu'].map(k=>`<button aria-pressed="${k===tab}" data-t="${k}">${k}</button>`).join('');
   $('out').innerHTML=views[tab]()||'<p>Không có kết quả. Thử từ khoá ngắn hơn hoặc chọn mục khác.</p>';
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-p],[data-mt],[data-o],[data-tid],[data-deck],[data-ev],[data-t],[data-s],[data-g],[data-tg],#back,#close,#dir');if(!b)return;
+  const b=e.target.closest('[data-p],[data-mt],[data-o],[data-tid],[data-deck],[data-ev],[data-t],[data-s],[data-g],[data-tg],[data-tt],[data-dt],#back,#close,#dir');if(!b)return;
   const q=b.dataset;
   if(q.o||q.p||q.tid||q.deck!=null||q.ev){
     stack.push(q.o?{o:+q.o}:q.p?{who:q.p}:q.tid?{tid:+q.tid}:q.ev?{ev:+q.ev}:{deck:q.deck,n:q.who});
@@ -373,6 +401,8 @@ document.addEventListener('click',e=>{
   if(b.id==='dir')asc=!asc;
   else if(q.g)group=q.g;
   else if(q.tg)tg=q.tg;
+  else if(q.tt)ttab=q.tt;
+  else if(q.dt)dtab=q.dt;
   else if(q.mt)mtab=q.mt;
   else if(q.s){const n=+q.s;asc=n===sort?!asc:n===1;sort=n}
   else tab=q.t;
@@ -398,6 +428,11 @@ document.addEventListener('change',e=>{
   else if(e.target.id==='mr')mr=+e.target.value;
   else return;
   render();
+});
+$('theme').addEventListener('click',()=>{
+  const root=document.documentElement,light=root.dataset.theme!=='light';
+  if(light)root.dataset.theme='light';else delete root.dataset.theme;
+  try{localStorage.setItem('theme',light?'light':'dark')}catch(e){}
 });
 $('q').addEventListener('input',render);
 $('dlg').addEventListener('close',()=>stack=[]);
