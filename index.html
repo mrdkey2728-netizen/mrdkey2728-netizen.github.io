@@ -77,17 +77,24 @@ dialog>.bar{z-index:5}
 .stats td:nth-child(2),.stats th:nth-child(2){text-align:left}
 .stats td:nth-child(3){color:#f0555a;font-weight:700}.stats .best{color:#f0555a;font-weight:700}
 .scroll,.scroll>table{transform:rotateX(180deg)}
+.syncbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+#sync-status{font-size:.85rem;color:var(--mut)}
+#sync-status[data-state="error"]{color:#e98686}
+#sync-now{font-size:.85rem;padding:5px 10px}
+#sync-now:disabled{opacity:.6;cursor:wait}
 </style>
 <script>try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 </head>
 <body>
 <header><div class="w"><div class="head"><h1>Thai Nguyen Duelist Association</h1><button id="theme" type="button">Sáng / Tối</button></div>
 <input id="q" type="search" placeholder="Tìm duelist, deck, giải đấu… (gõ không dấu cũng được)" aria-label="Tìm kiếm"></div></header>
-<main class="w"><nav id="nav"></nav><div id="out">Đang tải dữ liệu…</div></main>
+<main class="w"><div class="syncbar"><small id="sync-status" role="status" aria-live="polite">Đang kết nối Google Sheets…</small><div><a href="https://docs.google.com/spreadsheets/d/1e3e6weVL_oGMXommrnjbOn5A75Ic7FymW3G89vO69UU/edit?gid=1324157779#gid=1324157779" target="_blank" rel="noopener noreferrer"><small>Nguồn Google Sheet</small></a> &nbsp;<button id="sync-now" type="button">Cập nhật ngay</button></div></div><nav id="nav"></nav><div id="out">Đang tải dữ liệu…</div></main>
 <dialog id="dlg"><div class="bar"><button id="back">Quay lại</button><button id="close">Đóng</button></div><div id="info"></div></dialog>
 <script>
-// DÁN LINK GOOGLE SHEET VÀO GIỮA HAI DẤU NHÁY (để trống thì web đọc từ blog)
-const SHEET='https://docs.google.com/spreadsheets/d/1e3e6weVL_oGMXommrnjbOn5A75Ic7FymW3G89vO69UU/edit?usp=sharing';
+// Google Sheets là nguồn dữ liệu duy nhất; blog chỉ là liên kết giới thiệu.
+const SHEET='https://docs.google.com/spreadsheets/d/1e3e6weVL_oGMXommrnjbOn5A75Ic7FymW3G89vO69UU/edit?gid=1324157779#gid=1324157779';
+const SHEET_ID=new URL(SHEET).pathname.split('/')[3];
+const REFRESH_MS=60000;
 const BLOG='https://tnda-yugioh.blogspot.com/';
 const T=[],S=[],A=[],M=[],INTRO=[];
 const KINDS=[['Vòng loại VNC',/National Championship/i],['BCVN',/BCVN/i],['G23-League',/G23/i],['G-League Open',/G-League Open/i],['G-League Official',/G-League Official/i],['G-League khác',/G-League/i],['Geim Store Championship',/Geim Store Championship/i],['Geim Store Fast',/Geim Store Fast/i],['Geim Store khác',/Geim/i],['PY-SC Duelist Team',/PY-?SC/i],['TNUT Duelist Team',/TNUT/i],['ICTU Duelist Team',/ICTU/i],['Road to VNC/BCVN',/Road to/i],['TNDA Championship',/Duelist Association Championship/i],['TNDA Official',/Official/i],['TNDA Mini',/Mini/i],['TNDA Special',/Special/i],['TNDA Open',/Open/i],['TNDA Troll',/Troll/i],['TNDA Fast Food',/Fast ?Food/i],['TNDA Real Card',/Real Card/i]];
@@ -114,61 +121,6 @@ const link=n=>`<a data-p="${esc(n)}">${dot(n)}${esc(n)}</a>`;
 const box=(title,body,cls='',o=open())=>`<details class="${cls}"${o}><summary>${title}</summary>${body}</details>`;
 const groupBy=(a,f)=>a.reduce((g,x)=>((g[f(x)]=g[f(x)]||[]).push(x),g),{});
 
-function lines(html){
-  const d=new DOMParser().parseFromString(html.replace(/<(br|\/p|\/div|\/li|\/tr|\/h\d)\b[^>]*>/gi,'$&\n'),'text/html');
-  return {d,l:d.body.textContent.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)};
-}
-function members(l,status){
-  let cohort='Khác',m=null,place=null,x;
-  for(const s of l){
-    if(x=s.match(/^LỨA\s*(\d{4})/i)){cohort='Lứa '+x[1];m=place=null}
-    else if(x=s.match(/^\d+\s*\.\s*(\D.*)$/)){M.push(m={status,cohort,name:x[1].trim(),info:[],places:[]});place=null}
-    else if(!m)continue;
-    else if(x=s.match(/^\+\s*(\d)\w*\s*Place/i))m.places.push(place={rank:+x[1],list:[]});
-    else if(/^\[/.test(s)&&place)place.list.push(s);
-    else if(!/^Người đăng/i.test(s)&&/^-/.test(s))m.info.push(s.replace(/^-\s*/,''));
-  }
-}
-function load(feed){
-  for(const e of feed.feed.entry||[]){
-    const title=e.title.$t,{d,l}=lines(e.content?e.content.$t:'');
-    if(/danh sách/i.test(title)&&/thành viên/i.test(title)){members(l,/ngừng/i.test(title)?'Đã ngừng hoạt động':'Đang hoạt động');continue}
-    if(/giới thiệu/i.test(title)){INTRO.push(...l);continue}
-    d.querySelectorAll('tr').forEach(r=>{
-      const c=[...r.cells].map(x=>x.textContent.trim());
-      if(c.length>=8&&/^\d+\.?$/.test(c[0])){
-        const v=c.slice(2,8).map(x=>+x||0),pct=n=>v[0]?Math.round(n/v[0]*100):0;
-        S.push([0,c[1],...v,pct(v[1]),pct(v[5])]);
-      }
-    });
-    let t=null;
-    for(const s of l){
-      let m;
-      if(m=s.match(/^\[(\d+)\s*(?:st|nd|rd|th)\s+Tournament\]\s*(.*)$/i)){
-        T.push(t={no:+m[1],head:m[2],r:[]});
-      }else if(t&&!t.r.length&&!/^\d+\s*(st|nd|rd|th)\s+Place/i.test(s)&&t.head.length<250){
-        t.head+=' '+s;
-      }else if(t&&(m=s.match(/^(\d+)\s*(?:st|nd|rd|th)\s+Places?\s*:?\s*(.+)$/i))){
-        for(const part of m[2].split(' + ')){
-          const p=part.match(/^([^(]*)(?:\((.*)\))?/),n=p[1].replace(/[,.\s]+$/,'');
-          if(n)t.r.push({rank:+m[1],n,deck:p[2]||''});
-        }
-      }else if(m=s.match(/^[-•\s]*(Top\s*\d+\s.+?\))\s*:\s*(.+)$/i)){
-        const k=m[1].match(/^Top\s*(\d+)\s+(.+?)\s+(\d{4})/i);
-        A.push({place:((m[1].match(/\(([^\/)]+)\//)||[])[1]||'').trim(),t:m[1],top:k?+k[1]:99,event:k?k[2]:'Khác',year:k?k[3]:'Khác',names:m[2].split(',').map(x=>x.trim())});
-      }
-    }
-  }
-  T.forEach(t=>{
-    const h=t.head.replace(/\s+/g,' ').trim(),d=[...h.matchAll(/\(([^()]*(?:19|20)\d\d[^()]*)\)/g)].pop();
-    t.date=d?d[1]:'';
-    t.name=(d?h.replace(d[0],''):h).trim();
-    t.year=((t.date||t.name).match(/20\d\d(?!.*20\d\d)/)||['Khác'])[0];
-    t.kind=(KINDS.find(k=>k[1].test(t.name))||['Giải khác'])[0];
-  });
-  T.sort((a,b)=>stamp(b.date)-stamp(a.date)||b.no-a.no);
-  T.forEach((t,i)=>t.id=i);
-}
 const tlink=(t,text)=>`<a data-tid="${t.id}">${esc(text||t.name)}</a>`;
 const words=s=>new Set(norm(s).match(/[a-z0-9]+/g)||[]);
 function find(str,name,rank){
@@ -434,35 +386,55 @@ $('theme').addEventListener('click',()=>{
   if(light)root.dataset.theme='light';else delete root.dataset.theme;
   try{localStorage.setItem('theme',light?'light':'dark')}catch(e){}
 });
-$('q').addEventListener('input',render);
-$('dlg').addEventListener('close',()=>stack=[]);
+$('q').addEventListener('input',()=>{if(lastData!==null)render()});
+$('dlg').addEventListener('close',()=>{stack=[];if(pendingData)applySnapshot(pendingData)});
 
-const fail=()=>$('out').innerHTML=`<p>Không tải được dữ liệu. Kiểm tra mạng rồi tải lại trang, hoặc <a href="${BLOG}">mở blog gốc</a>.</p>`;
-window.tnda=f=>{load(f);render()};
-function fromBlog(){
-  const sc=document.createElement('script');
-  sc.src=BLOG+'feeds/posts/default?alt=json-in-script&callback=tnda&max-results=50';
-  sc.onerror=fail;document.body.appendChild(sc);
-}
-const cell=c=>{
+// Google Visualization API (JSONP) hoạt động trên web tĩnh, không cần API key.
+const cell=(c,header)=>{
   if(!c||c.v==null)return '';
   const d=String(c.v).match(/^Date\((\d+),(\d+),(\d+)/);
-  return d?`${d[3].padStart(2,'0')}/${String(+d[2]+1).padStart(2,'0')}/${d[1]}`:String(c.v).trim();
+  if(d)return `${d[3].padStart(2,'0')}/${String(+d[2]+1).padStart(2,'0')}/${d[1]}`;
+  if(header==='SoDienThoai'&&c.f!=null)return String(c.f).trim();
+  return String(c.v).trim();
 };
-function readSheet(id,name,need){
-  return new Promise((ok,no)=>{
-    const fn='gs_'+name,sc=document.createElement('script'),timer=setTimeout(()=>no(Error(name)),15000);
-    window[fn]=r=>{
+let requestSeq=0;
+function readSheet(name,need){
+  return new Promise((resolve,reject)=>{
+    const fn='tndaSheet_'+Date.now()+'_'+(++requestSeq);
+    const sc=document.createElement('script');
+    let done=false,timer;
+    const finish=(err,rows)=>{
+      if(done)return;
+      done=true;
       clearTimeout(timer);
-      const head=r.table?r.table.cols.map(c=>c.label.trim()):[];
-      if(!need.every(h=>head.includes(h)))return no(Error(name));
-      ok(r.table.rows.map(row=>Object.fromEntries(head.map((h,i)=>[h,cell(row.c[i])]))));
+      sc.remove();
+      delete window[fn];
+      if(err)reject(Error(name+': '+err));else resolve(rows);
     };
-    sc.src=`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?headers=1&sheet=${name}&tqx=responseHandler:${fn}`;
-    sc.onerror=()=>no(Error(name));document.body.appendChild(sc);
+    window[fn]=r=>{
+      try{
+        if(!r||r.status==='error'||!r.table)
+          return finish('không thể đọc dữ liệu hoặc chưa có quyền truy cập');
+        const head=r.table.cols.map(c=>String(c.label||'').trim());
+        const missing=need.filter(h=>!head.includes(h));
+        if(missing.length)return finish('thiếu cột '+missing.join(', '));
+        finish(null,r.table.rows.map(row=>Object.fromEntries(
+          head.map((h,i)=>[h,cell(row.c[i],h)]))));
+      }catch(e){finish('dữ liệu trả về không hợp lệ')}
+    };
+    const params=new URLSearchParams({headers:'1',sheet:name,
+      tqx:'out:json;responseHandler:'+fn+';reqId:'+requestSeq});
+    // Callback duy nhất mỗi lần đọc để tránh dùng lại phản hồi cũ.
+    sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?${params}`;
+    sc.async=true;
+    sc.onerror=()=>finish('lỗi kết nối');
+    timer=setTimeout(()=>finish('quá thời gian chờ'),25000);
+    document.body.appendChild(sc);
   });
 }
 function loadSheets(g,k,events,tv,intro){
+  // Tạo snapshot mới trước khi thay dữ liệu đang hiển thị.
+  const T=[],S=[],A=[],M=[],INTRO=[];
   // đưa mọi cách viết của một tên về cùng một kiểu, ưu tiên kiểu trong sheet ThanhVien
   const names=new Map(),canon=n=>{const id=key(n);if(!names.has(id))names.set(id,n.normalize('NFC').replace(/\s+/g,' ').trim());return names.get(id)};
   tv.forEach(x=>{if(x.HoTen)x.HoTen=canon(x.HoTen)});
@@ -497,26 +469,71 @@ function loadSheets(g,k,events,tv,intro){
     M.push({name:x.HoTen,status:/ngừng/i.test(x.TrangThai)?'Đã ngừng hoạt động':'Đang hoạt động',cohort:x.Lua?'Lứa '+x.Lua:'Khác',info,places});
   });
   INTRO.push(...intro.map(x=>x.NoiDung).filter(Boolean));
+  return {T,S,A,M,INTRO};
 }
-async function start(){
-  const id=(SHEET.match(/\/d\/([\w-]+)/)||[,SHEET.trim()])[1];
-  if(!id)return fromBlog();
+let lastData=null,lastSync=null,lastAttempt=0,syncing=false,pendingData=null;
+const fmtTime=t=>t.toLocaleString('vi-VN',{hour12:false});
+function syncStatus(text,state=''){
+  $('sync-status').textContent=text;
+  $('sync-status').dataset.state=state;
+}
+function applySnapshot(snapshot){
+  pendingData=null;
+  const {data,signature}=snapshot;
+  if(signature!==lastData){
+    for(const [target,source] of [[T,data.T],[S,data.S],[A,data.A],[M,data.M],[INTRO,data.INTRO]]){
+      target.length=0;
+      for(const row of source)target.push(row);
+    }
+    statusMap=null;
+    lastData=signature;
+    render();
+  }
+  lastSync=snapshot.time;
+  syncStatus('Google Sheets · Đồng bộ lúc '+fmtTime(lastSync));
+}
+async function refresh(){
+  if(syncing)return;
+  syncing=true;
+  lastAttempt=Date.now();
+  $('sync-now').disabled=true;
+  syncStatus('Đang đồng bộ Google Sheets…');
   try{
     const ev=['VNC','NVC','BCVN'];
     const [g,k,tv,intro,...e]=await Promise.all([
-      readSheet(id,'GiaiDau',['SoGiai','TenGiai','Ngay']),
-      readSheet(id,'KetQua',['SoGiai','Hang','Duelist']),
-      readSheet(id,'ThanhVien',['HoTen','TrangThai']),
-      readSheet(id,'GioiThieu',['NoiDung']).catch(()=>[]),
-      ...ev.map(n=>readSheet(id,n,['Nam','Top','Duelist']))
+      readSheet('GiaiDau',['SoGiai','TenGiai','Ngay']),
+      readSheet('KetQua',['SoGiai','Hang','Duelist']),
+      readSheet('ThanhVien',['HoTen','TrangThai']),
+      readSheet('GioiThieu',['NoiDung']),
+      ...ev.map(n=>readSheet(n,['Nam','Top','Duelist']))
     ]);
-    loadSheets(g,k,ev.map((n,i)=>[n,e[i]]),tv,intro);
-    render();
+    // Tính chữ ký trước khi chuẩn hoá dữ liệu; không vẽ lại nếu không đổi.
+    const signature=JSON.stringify([g,k,tv,intro,e]);
+    const snapshot={signature,time:new Date(),data:signature===lastData?null:
+      loadSheets(g,k,ev.map((n,i)=>[n,e[i]]),tv,intro)};
+    if($('dlg').open&&signature!==lastData){
+      pendingData=snapshot;
+      syncStatus('Có dữ liệu mới · Sẽ cập nhật khi đóng chi tiết');
+    }else applySnapshot(snapshot);
   }catch(err){
-    $('out').innerHTML=`<p>Không đọc được sheet “${esc(err.message)}” trên Google Sheets. Kiểm tra: đã bật chia sẻ “Bất kỳ ai có đường liên kết – Người xem” và đúng tên sheet, tên cột chưa.</p>`;
+    const message='Không đồng bộ được Google Sheets ('+err.message+').';
+    syncStatus(message+(lastSync?' Đang giữ dữ liệu lúc '+fmtTime(lastSync):''),'error');
+    if(lastData===null)$('out').innerHTML='<p>'+esc(message)+' Kiểm tra mạng, quyền xem và tên các tab/cột, rồi bấm Cập nhật ngay. Web sẽ tự thử lại.</p>';
+  }finally{
+    syncing=false;
+    $('sync-now').disabled=false;
   }
 }
-start();
+$('sync-now').addEventListener('click',refresh);
+setInterval(()=>{if(!document.hidden)refresh()},REFRESH_MS);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&Date.now()-lastAttempt>=10000)refresh();
+});
+window.addEventListener('online',refresh);
+window.addEventListener('focus',()=>{
+  if(Date.now()-lastAttempt>=10000)refresh();
+});
+refresh();
 </script>
 </body>
 </html>
